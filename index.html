@@ -63,6 +63,8 @@ input,select,textarea{font-size:max(16px,1rem)}input[type=range]{font-size:16px}
 body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
 .nb{margin-top:12px;font-size:.9rem;opacity:.92}
 #lg{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:16px}#lg[hidden]{display:none}.lgc{background:var(--card);border-radius:24px;padding:24px;box-shadow:var(--sh);width:min(26rem,100%)}.lgc h2{margin:0 0 6px}.lgc input{width:100%}
+dialog{top:var(--vvt,0px);bottom:auto;margin:8px auto;max-height:calc(var(--vvh,100dvh) - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(dialog[open]){overflow:hidden}
 @media(max-width:560px){.hero h1{font-size:1.65rem}.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -86,13 +88,14 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,
  <div id="l_f" hidden><label>Email</label><input id="l_e" type="email" autocomplete="username"><label>Password</label><input id="l_p" type="password" autocomplete="current-password"><div class="err" id="l_x"></div><button class="big" id="l_b" type="button" style="width:100%;margin-top:16px">Sign in</button></div></div></div>
 <dialog id="dlg"><div id="dc"></div></dialog><dialog id="dlg2"><div id="dc2"></div></dialog>
 <input type="file" id="file" accept=".csv,.json,text/csv,application/json" hidden>
+<script src="config.js"></script>
 <script>
 (function(){
 var TYPES={"Fungicide":"#7c4dbd","Insecticide":"#e0661a","Herbicide":"#2e8b3a","Adjuvant":"#0d8aa8","Molluscicide":"#a07a12","Plant Growth Regulator (PGR)":"#c026a3","Fertiliser":"#2f66e0","Foliar Feeds":"#5aa02c","Granular Feeds":"#b5651d","Water Soluble":"#2a9df4","Acid":"#d12f4b","Cleaners/Sterilants":"#0ea5a4","Miscellaneous":"#8a6d3b","Other":"#6b6f76"};
 var LOCS=["Mallard A","Mallard B","VP","Eley’s","Chemical Store"],UNITS=["ml","L","g","kg"],KEY="csm.items.v1";
 var Store={load:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},save:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== SETUP: paste your Firebase web-app config here (see SETUP.md). Leave apiKey empty to run in local-only mode. ===== */
-var CONFIG={apiKey:"AIzaSyDyLjIpBRm3GvKiDkxq0kmbZNHzZFP12XA",authDomain:"chemical-stock-mallard.firebaseapp.com",projectId:"chemical-stock-mallard",storageBucket:"chemical-stock-mallard.firebasestorage.app",messagingSenderId:"475103658949",appId:"1:475103658949:web:c3d7bb54c9cce007c8c1ac"};
+var CONFIG=window.CSM_CONFIG||{apiKey:"",authDomain:"",projectId:"",storageBucket:"",messagingSenderId:"",appId:""};
 function norm1(i,id){return{id:id||i.id,name:i.name||"",mapp:i.mapp||"",type:TYPES[i.type]?i.type:"Other",qty:+i.qty||0,unit:i.unit||"L",loc:i.loc||LOCS[4],rate:i.rate||"",notes:i.notes||"",log:Array.isArray(i.log)?i.log:[],ecw:i.ecw||"",ecu:i.ecu||"g"}}
 var items=[];
 var F={loc:"",type:"",q:""},$=function(i){return document.getElementById(i)},tt;
@@ -227,6 +230,10 @@ $("file").onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileRe
  rd.readAsText(f);this.value=""};
 $("ftb").onclick=function(){var f=$("fp");f.hidden=!f.hidden;this.setAttribute("aria-expanded",String(!f.hidden))};
 document.addEventListener("contextmenu",function(e){if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
+var vv=window.visualViewport;
+function vvSet(){var r=document.documentElement.style;r.setProperty("--vvh",(vv?vv.height:window.innerHeight)+"px");r.setProperty("--vvt",(vv?vv.offsetTop:0)+"px")}
+if(vv){vv.addEventListener("resize",vvSet);vv.addEventListener("scroll",vvSet)}vvSet();
+document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.closest&&t.closest("dialog")&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"})}catch(x){}},350)});
 /* ===== Data layer: local fallback or Firebase ===== */
 var DB=null,fire=false,who="";
 function onData(a){items=a.map(function(x){return norm1(x)});render()}
