@@ -32,7 +32,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border
 .tpill.on{background:var(--c);color:#fff}.tpill::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px;vertical-align:-1px}.tpill.on::before{background:#fff}
 .sort{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--mu);font-weight:600}.sort select{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:16px}
-.c{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--sh);border-top:6px solid var(--c);animation:pop .35s ease both}
+.c{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--sh);border-top:6px solid var(--c)}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.c{animation:none}button{transition:none}}
 .ch{display:flex;gap:14px;align-items:center}.bt{flex:none;width:3.1rem}.bt svg{width:100%;height:auto;display:block}.ti{flex:1;min-width:0}
@@ -66,6 +66,7 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,
 dialog{top:var(--vvt,0px);bottom:auto;margin:8px auto;max-height:calc(var(--vvh,100dvh) - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body:has(dialog[open]){overflow:hidden}
 .nb+.nb{margin-top:4px}
+.cb{display:none}.c.open .cb{display:block}.ch{cursor:pointer}.chv{flex:none;color:var(--mu);font-size:1.1rem;transition:transform .15s}.c.open .chv{transform:rotate(180deg)}.c:not(.open){padding:.75rem 1rem}
 @media(max-width:560px){.hero h1{font-size:1.65rem}.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -121,18 +122,19 @@ function render(){
  var rows=items.filter(function(i){return(!F.q||norm(i.name).indexOf(F.q)>-1||norm(i.mapp).indexOf(F.q)>-1)&&(!F.loc||i.loc===F.loc)&&(!F.type||i.type===F.type)});
  rows.sort(function(a,b){return k==="qty"?a.qty-b.qty:String(a[k]).localeCompare(String(b[k]),undefined,{numeric:true,sensitivity:"base"})||a.name.localeCompare(b.name)});
  $("gr").innerHTML=rows.map(function(i){
-  return'<article class="c" style="--c:'+TYPES[i.type]+'" id="c'+i.id+'"><div class="ch"><div class="ti"><h3>'+esc(i.name)+'</h3></div><span class="tag">'+esc(i.type)+'</span></div>'
+  return'<article class="c'+(OPEN[i.id]?" open":"")+'" style="--c:'+TYPES[i.type]+'" id="c'+i.id+'"><div class="ch"><div class="ti"><h3>'+esc(i.name)+'</h3></div><span class="tag">'+esc(i.type)+'</span><span class="chv" aria-hidden="true">▾</span></div><div class="cb">'
   +((i.mapp||i.rate||i.ecw>0||i.fcw>0)?'<div class="meta">'+(i.mapp?'<span>MAPP <b>'+esc(i.mapp)+'</b></span>':'')+(i.rate?'<span>Rate <b>'+esc(i.rate)+'</b></span>':'')+(i.ecw>0?'<span>Empty container <b>'+fmt(i.ecw)+' '+esc(i.ecu||"g")+'</b></span>':'')+(i.fcw>0?'<span>Full container <b>'+fmt(i.fcw)+' '+esc(i.ecu||"g")+'</b></span>':'')+'</div>':'')
   +(i.notes?'<details class="nd"><summary>📝 Notes</summary><p class="nt">'+esc(i.notes)+'</p></details>':'')
   +'<div class="q"><button class="rb" data-a="m" data-id="'+i.id+'" aria-label="Use some">−</button><div class="qn"><b>'+fmt(i.qty)+'</b> '+esc(i.unit)+'</div><button class="rb" data-a="p" data-id="'+i.id+'" aria-label="Add some">+</button></div>'
   +'<div class="loc">📍 '+esc(i.loc)+'</div>'
-  +'<div class="ca"><button data-a="e" data-id="'+i.id+'">✏️ Edit</button><button data-a="r" data-id="'+i.id+'">📜 Record</button><button class="d" data-a="d" data-id="'+i.id+'">🗑️ Delete</button></div></article>'}).join("");
+  +'<div class="ca"><button data-a="e" data-id="'+i.id+'">✏️ Edit</button><button data-a="r" data-id="'+i.id+'">📜 Record</button><button class="d" data-a="d" data-id="'+i.id+'">🗑️ Delete</button></div></div></article>'}).join("");
  var none=!rows.length;$("em").hidden=!none;
  if(none)$("em").innerHTML=items.length?'<h2>Nothing matches</h2><p>Try a different search or filter.</p>':'<svg viewBox="0 0 120 100"><rect x="14" y="62" width="92" height="8" rx="4" fill="#2e8b3a"/><path d="M30 62V38c0-6 8-8 8-14h12c0 6 8 8 8 14v24z" fill="#7c4dbd"/><path d="M70 62V44c0-5 6-6 6-11h10c0 5 6 6 6 11v18z" fill="#e0661a"/><rect x="34" y="44" width="20" height="12" rx="3" fill="#fff"/><rect x="73" y="48" width="16" height="9" rx="3" fill="#fff"/></svg><h2>Your shelf is empty</h2><p>Tap “＋ Add chemical” to put your first product on it.</p>';
  var nm={};items.forEach(function(i){nm[norm(i.name)]=1});$("s1").textContent=Object.keys(nm).length;$("s2").textContent=items.length;
  var h=new Date().getHours();$("hi").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+" 👋";
  $("hp").textContent=items.length?Object.keys(nm).length+" chemicals on your shelves":"Let’s stock your shelves"}
-$("gr").onclick=function(e){var a=e.target.getAttribute("data-a");if(!a)return;var it=find(e.target.getAttribute("data-id"));
+var OPEN={};
+$("gr").onclick=function(e){var h=e.target.closest(".ch");if(h){var c=h.parentNode,id=c.id.slice(1);OPEN[id]=!OPEN[id];c.classList.toggle("open",!!OPEN[id]);return}var a=e.target.getAttribute("data-a");if(!a)return;var it=find(e.target.getAttribute("data-id"));
  if(a==="e")form(it);else if(a==="d")confirmDel(it);else if(a==="r")history(it);else adjust(it,a==="p"?1:-1)};
 function history(it){
  var L=(it.log||[]).slice().reverse(),dt=function(t){return new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
