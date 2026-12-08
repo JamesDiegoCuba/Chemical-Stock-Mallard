@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chemical Stock Manager</title>
+<style>
+:root{--bg:#eef3ea;--card:#fff;--tx:#14231a;--mu:#5d6f62;--bd:#d6e0d2;--pr:#1f7a3a;--prt:#fff;--dg:#c62828;--sh:0 2px 4px rgba(20,50,25,.06),0 10px 28px rgba(20,50,25,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1611;--card:#19241c;--tx:#eaf3e7;--mu:#9db3a1;--bd:#2c3b2f;--pr:#4fc26e;--prt:#07140b;--dg:#ff8a80;--sh:0 2px 4px rgba(0,0,0,.3);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1611;--card:#19241c;--tx:#eaf3e7;--mu:#9db3a1;--bd:#2c3b2f;--pr:#4fc26e;--prt:#07140b;--dg:#ff8a80;--sh:0 2px 4px rgba(0,0,0,.3);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:calc(var(--fs,18)*1px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}html,body{overflow-x:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:1rem/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.hero{background:radial-gradient(circle at 85% 10%,rgba(255,255,255,.22),transparent 40%),radial-gradient(circle at 10% 120%,rgba(255,255,255,.14),transparent 45%),linear-gradient(135deg,#2e9a4d,#14502a);color:#fff;padding:1.4rem 1rem 3.8rem;border-radius:0 0 1.6rem 1.6rem}
+.in{max-width:1100px;margin:0 auto}
+.hero h1{margin:0;font-size:1.9rem;letter-spacing:-.02em;line-height:1.15}.hero p{margin:6px 0 0;opacity:.92;font-size:1.05rem}
+.hb{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:.8rem;padding:.65rem .8rem;min-height:2.8rem}
+button{cursor:pointer;font-weight:600;transition:transform .12s,box-shadow .12s}button:active{transform:scale(.96)}
+.hb button{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)}
+button.big{background:var(--pr);color:var(--prt);border-color:var(--pr);box-shadow:var(--sh)}.hb button.big{background:#fff;color:#14502a;border-color:#fff}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:var(--pr);box-shadow:0 0 0 4px color-mix(in srgb,var(--pr) 25%,transparent)}
+.main{max-width:1100px;margin:-48px auto 0;padding:0 14px 110px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.st{background:var(--card);border-radius:18px;padding:14px 18px;box-shadow:var(--sh);color:var(--mu);font-weight:600;font-size:.9rem}.st b{display:block;font-size:2.1rem;color:var(--tx);line-height:1.1}
+.tool{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--sh);margin-bottom:16px}
+.tool input[type=search]{width:100%;font-size:1.1rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{border-radius:99px;padding:.4rem .9rem;min-height:2.4rem;font-size:.95rem;background:var(--bg);border-color:transparent}
+.pill.on{background:var(--pr);color:var(--prt)}.pill small{opacity:.75;margin-left:4px}
+.tpill.on{background:var(--c);color:#fff}.tpill::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px;vertical-align:-1px}.tpill.on::before{background:#fff}
+.sort{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--mu);font-weight:600}.sort select{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:16px}
+.c{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--sh);border-top:6px solid var(--c);animation:pop .35s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.c{animation:none}button{transition:none}}
+.ch{display:flex;gap:14px;align-items:center}.bt{flex:none;width:3.1rem}.bt svg{width:100%;height:auto;display:block}.ti{flex:1;min-width:0}
+.ti h3{margin:0;font-size:1.3rem;line-height:1.2;word-break:break-word}
+.tag{display:inline-block;flex:none;max-width:46%;text-align:center;padding:3px 12px;border-radius:99px;font-size:.85rem;font-weight:700;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--tx))}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}.meta span{background:var(--bg);border-radius:10px;padding:4px 10px;font-size:.92rem;color:var(--mu)}.meta b{color:var(--tx)}
+.nd{margin-top:10px}.nd summary{cursor:pointer;list-style:none;display:inline-block;background:var(--bg);border-radius:.75rem;padding:.4rem .9rem;font-weight:600;font-size:.92rem;color:var(--mu)}.nd summary::-webkit-details-marker{display:none}.nd summary::after{content:" ▾"}.nd[open] summary::after{content:" ▴"}
+.nt{margin:8px 0 0;white-space:pre-wrap;word-break:break-word;background:var(--bg);border-radius:.75rem;padding:.6rem .8rem;font-size:.95rem}
+.q{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;background:var(--bg);border-radius:18px;padding:8px}
+.qn{font-size:1.25rem;text-align:center;flex:1;color:var(--mu);font-weight:600}.qn b{font-size:2rem;color:var(--tx)}
+.rb{width:3.2rem;height:3.2rem;border-radius:50%;font-size:2rem;line-height:1;padding:0;background:var(--card);color:var(--pr);border-color:var(--pr)}
+.loc{width:100%;font-weight:600;background:var(--bg);border-radius:.8rem;padding:.65rem .8rem}
+.ca{display:flex;gap:10px;margin-top:12px}.ca button{flex:1}.ca .d{color:var(--dg)}
+.empty{text-align:center;padding:40px 16px;color:var(--mu)}.empty svg{width:120px;height:auto}.empty h2{color:var(--tx);margin:10px 0 4px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:3.6rem;height:3.6rem;border-radius:50%;font-size:2.2rem;padding:0;z-index:5;box-shadow:0 8px 24px rgba(20,80,40,.45)}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--tx);width:min(34rem,94vw);max-height:92vh;overflow:auto;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(5,20,10,.55)}dialog h2{margin:0 0 4px;font-size:1.4rem}
+label{display:block;font-weight:700;font-size:.95rem;margin:14px 0 6px}dialog input,dialog select,dialog textarea{width:100%}
+.r{display:flex;gap:10px}.r>*{flex:1}.r>.u{flex:0 0 38%}
+.tc{display:flex;gap:8px;flex-wrap:wrap}.tc .pill{background:var(--bg)}
+.ft{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}.ft button{flex:1 1 120px}
+.err{color:var(--dg);font-weight:600;margin-top:10px}.sub{color:var(--mu)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#14231a;color:#fff;padding:12px 22px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.hl{list-style:none;margin:12px 0 0;padding:0;max-height:55vh;overflow:auto}.hl li{display:flex;justify-content:space-between;gap:10px;padding:.7rem 0;border-bottom:1px solid var(--bd)}.pl{color:var(--pr)}.mi{color:var(--dg)}
+input,select,textarea{font-size:max(16px,1rem)}input[type=range]{font-size:16px}
+.sr{display:flex;gap:8px}.sr input{flex:1;min-width:0;width:auto!important}#ftb{white-space:nowrap}#fp{margin-top:4px}
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}
+.nb{margin-top:12px;font-size:.9rem;opacity:.92}
+#lg{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:16px}#lg[hidden]{display:none}.lgc{background:var(--card);border-radius:24px;padding:24px;box-shadow:var(--sh);width:min(26rem,100%)}.lgc h2{margin:0 0 6px}.lgc input{width:100%}
+@media(max-width:560px){.hero h1{font-size:1.65rem}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+ <h1 id="hi">Hello</h1><p id="hp"></p>
+ <div class="hb"><button class="big" id="add">＋ Add chemical</button><button id="bk">💾 Backup</button><button id="fs">🔠 Text size</button></div><div class="nb" id="nb"></div>
+</div></header>
+<main class="main">
+ <div class="stats"><div class="st"><b id="s1">0</b>Chemicals</div><div class="st"><b id="s2">0</b>Stock entries</div></div>
+ <div class="tool">
+  <div class="sr"><input id="q" type="search" placeholder="🔍 Search name or MAPP number"><button id="ftb" type="button" aria-expanded="false">🎚️ Filters</button></div><div id="fp" hidden>
+  <div class="row" id="locs"></div><div class="row" id="types"></div>
+  <div class="sort"><span>Sort</span><select id="so"><option value="name">Name A–Z</option><option value="type">Type</option><option value="loc">Location</option><option value="qty">Quantity (low first)</option></select></div></div>
+ </div>
+ <div class="grid" id="gr"></div><div id="em" class="empty" hidden></div>
+</main>
+<button class="big fab" id="fab" aria-label="Add chemical">＋</button>
+<div id="toast"></div>
+<div id="lg"><div class="lgc"><h2>🧪 Chemical Stock Manager</h2><p class="sub" id="l_m">Connecting…</p>
+ <div id="l_f" hidden><label>Email</label><input id="l_e" type="email" autocomplete="username"><label>Password</label><input id="l_p" type="password" autocomplete="current-password"><div class="err" id="l_x"></div><button class="big" id="l_b" type="button" style="width:100%;margin-top:16px">Sign in</button></div></div></div>
+<dialog id="dlg"><div id="dc"></div></dialog><dialog id="dlg2"><div id="dc2"></div></dialog>
+<input type="file" id="file" accept=".csv,.json,text/csv,application/json" hidden>
+<script>
+(function(){
+var TYPES={"Fungicide":"#7c4dbd","Insecticide":"#e0661a","Herbicide":"#2e8b3a","Adjuvant":"#0d8aa8","Molluscicide":"#a07a12","Plant Growth Regulator (PGR)":"#c026a3","Fertiliser":"#2f66e0","Foliar Feeds":"#5aa02c","Granular Feeds":"#b5651d","Water Soluble":"#2a9df4","Acid":"#d12f4b","Cleaners/Sterilants":"#0ea5a4","Miscellaneous":"#8a6d3b","Other":"#6b6f76"};
+var LOCS=["Mallard A","Mallard B","VP","Eley’s","Chemical Store"],UNITS=["ml","L","g","kg"],KEY="csm.items.v1";
+var Store={load:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},save:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+/* ===== SETUP: paste your Firebase web-app config here (see SETUP.md). Leave apiKey empty to run in local-only mode. ===== */
+var CONFIG={apiKey:"AIzaSyDyLjIpBRm3GvKiDkxq0kmbZNHzZFP12XA",authDomain:"chemical-stock-mallard.firebaseapp.com",projectId:"chemical-stock-mallard",storageBucket:"chemical-stock-mallard.firebasestorage.app",messagingSenderId:"475103658949",appId:"1:475103658949:web:c3d7bb54c9cce007c8c1ac"};
+function norm1(i,id){return{id:id||i.id,name:i.name||"",mapp:i.mapp||"",type:TYPES[i.type]?i.type:"Other",qty:+i.qty||0,unit:i.unit||"L",loc:i.loc||LOCS[4],rate:i.rate||"",notes:i.notes||"",log:Array.isArray(i.log)?i.log:[],ecw:i.ecw||"",ecu:i.ecu||"g"}}
+var items=[];
+var F={loc:"",type:"",q:""},$=function(i){return document.getElementById(i)},tt;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function norm(s){return String(s||"").toLowerCase().replace(/\s+/g," ").trim()}
+function fmt(n){return (Math.round(n*1000)/1000).toString()}
+function step(u){return u==="ml"||u==="g"?100:0.5}
+function find(id){return items.filter(function(i){return i.id===id})[0]}
+function addLog(it,d,w,n){if(!d)return;it.log=it.log||[];it.log.push({t:Date.now(),d:d,b:it.qty,u:it.unit,w:w||"",n:n||""});if(it.log.length>300)it.log=it.log.slice(-300)}
+function toast(m){var t=$("toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(function(){t.className=""},2200)}
+function pills(){
+ var n=function(l){return items.filter(function(i){return !l||i.loc===l}).length};
+ $("locs").innerHTML=["All places"].concat(LOCS).map(function(l,k){var v=k?l:"";return'<button class="pill'+(F.loc===v?" on":"")+'" data-l="'+esc(v)+'">'+(k?"📍 ":"")+esc(l)+'<small>'+n(v)+'</small></button>'}).join("");
+ $("types").innerHTML=["All types"].concat(Object.keys(TYPES)).map(function(t,k){var v=k?t:"";return'<button class="pill'+(k?" tpill":"")+(F.type===v?" on":"")+'" data-t="'+esc(v)+'" style="--c:'+(k?TYPES[t]:"#000")+'">'+esc(t)+'</button>'}).join("")}
+$("locs").onclick=function(e){var b=e.target.closest("[data-l]");if(!b)return;F.loc=b.getAttribute("data-l");render()};
+$("types").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;F.type=b.getAttribute("data-t");render()};
+$("q").oninput=function(){F.q=norm(this.value);render()};$("so").onchange=render;
+function render(){
+ pills();var nf=(F.loc?1:0)+(F.type?1:0);$("ftb").textContent="🎚️ Filters"+(nf?" ("+nf+")":"");var k=$("so").value;
+ var rows=items.filter(function(i){return(!F.q||norm(i.name).indexOf(F.q)>-1||norm(i.mapp).indexOf(F.q)>-1)&&(!F.loc||i.loc===F.loc)&&(!F.type||i.type===F.type)});
+ rows.sort(function(a,b){return k==="qty"?a.qty-b.qty:String(a[k]).localeCompare(String(b[k]),undefined,{numeric:true,sensitivity:"base"})||a.name.localeCompare(b.name)});
+ $("gr").innerHTML=rows.map(function(i){
+  return'<article class="c" style="--c:'+TYPES[i.type]+'" id="c'+i.id+'"><div class="ch"><div class="ti"><h3>'+esc(i.name)+'</h3></div><span class="tag">'+esc(i.type)+'</span></div>'
+  +((i.mapp||i.rate||i.ecw>0)?'<div class="meta">'+(i.mapp?'<span>MAPP <b>'+esc(i.mapp)+'</b></span>':'')+(i.rate?'<span>Rate <b>'+esc(i.rate)+'</b></span>':'')+(i.ecw>0?'<span>Empty container <b>'+fmt(i.ecw)+' '+esc(i.ecu||"g")+'</b></span>':'')+'</div>':'')
+  +(i.notes?'<details class="nd"><summary>📝 Notes</summary><p class="nt">'+esc(i.notes)+'</p></details>':'')
+  +'<div class="q"><button class="rb" data-a="m" data-id="'+i.id+'" aria-label="Use some">−</button><div class="qn"><b>'+fmt(i.qty)+'</b> '+esc(i.unit)+'</div><button class="rb" data-a="p" data-id="'+i.id+'" aria-label="Add some">+</button></div>'
+  +'<div class="loc">📍 '+esc(i.loc)+'</div>'
+  +'<div class="ca"><button data-a="e" data-id="'+i.id+'">✏️ Edit</button><button data-a="r" data-id="'+i.id+'">📜 Record</button><button class="d" data-a="d" data-id="'+i.id+'">🗑️ Delete</button></div></article>'}).join("");
+ var none=!rows.length;$("em").hidden=!none;
+ if(none)$("em").innerHTML=items.length?'<h2>Nothing matches</h2><p>Try a different search or filter.</p>':'<svg viewBox="0 0 120 100"><rect x="14" y="62" width="92" height="8" rx="4" fill="#2e8b3a"/><path d="M30 62V38c0-6 8-8 8-14h12c0 6 8 8 8 14v24z" fill="#7c4dbd"/><path d="M70 62V44c0-5 6-6 6-11h10c0 5 6 6 6 11v18z" fill="#e0661a"/><rect x="34" y="44" width="20" height="12" rx="3" fill="#fff"/><rect x="73" y="48" width="16" height="9" rx="3" fill="#fff"/></svg><h2>Your shelf is empty</h2><p>Tap “＋ Add chemical” to put your first product on it.</p>';
+ var nm={};items.forEach(function(i){nm[norm(i.name)]=1});$("s1").textContent=Object.keys(nm).length;$("s2").textContent=items.length;
+ var h=new Date().getHours();$("hi").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+" 👋";
+ $("hp").textContent=items.length?Object.keys(nm).length+" chemicals on your shelves":"Let’s stock your shelves"}
+$("gr").onclick=function(e){var a=e.target.getAttribute("data-a");if(!a)return;var it=find(e.target.getAttribute("data-id"));
+ if(a==="e")form(it);else if(a==="d")confirmDel(it);else if(a==="r")history(it);else adjust(it,a==="p"?1:-1)};
+function history(it){
+ var L=(it.log||[]).slice().reverse(),dt=function(t){return new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+ var li=L.map(function(e){var u=e.u||it.unit,lab=e.w==="new"?"Added to stock":e.w==="import"?"Imported":e.w==="edit"?"Quantity edited":e.d>0?"Added":"Taken";
+  return'<li><div><b>'+lab+(e.n?' · '+esc(e.n):'')+'</b><small class="sub" style="display:block">'+dt(e.t)+'</small></div><div style="text-align:right"><b class="'+(e.d>0?"pl":"mi")+'">'+(e.d>0?"+":"−")+fmt(Math.abs(e.d))+' '+esc(u)+'</b><small class="sub" style="display:block">Total '+fmt(e.b)+' '+esc(u)+'</small></div></li>'}).join("");
+ show($("dlg"),"dc",'<h2>📜 Stock record</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p>'+(li?'<ul class="hl">'+li+'</ul>':'<p class="sub">No changes recorded yet. Every + and − you make from now on will appear here.</p>')+'<div class="ft"><button class="big" id="h_c" type="button">Close</button></div>');
+ $("h_c").onclick=function(){$("dlg").close()}}
+function adjust(it,d){
+ var add=d>0;
+ show($("dlg"),"dc",'<h2>'+(add?"Add stock":"Take from stock")+'</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p><label>How much to '+(add?"add":"take")+'?</label><div class="r"><input id="a_n" type="number" step="any" min="0" inputmode="decimal" placeholder="0"><div class="u" style="display:flex;align-items:center;font-weight:700;font-size:1.3rem">'+esc(it.unit)+'</div></div><p class="sub" id="a_p"></p>'+(add?'':'<label>What was it used for?</label><div class="tc" id="a_t"><button type="button" class="pill" data-r="Spraying">💦 Spraying</button><button type="button" class="pill" data-r="Taken to another place">🚚 Taken to another place</button></div><input id="a_r" maxlength="120" placeholder="Or type here, e.g. Spraying block 4" style="margin-top:10px">')+'<div class="err" id="a_e"></div><div class="ft"><button id="a_c" type="button">Cancel</button><button class="big" id="a_s" type="button">'+(add?"＋ Add":"− Take")+'</button></div>');
+ var inp=$("a_n"),rr=$("a_r");if(rr)$("a_t").onclick=function(e){var b=e.target.closest("[data-r]");if(b)rr.value=b.getAttribute("data-r")};setTimeout(function(){inp.focus()},50);
+ inp.oninput=function(){var v=parseFloat(inp.value);$("a_e").textContent="";$("a_p").textContent=isNaN(v)?"":"New total: "+fmt(Math.max(0,Math.round((it.qty+d*v)*1000)/1000))+" "+it.unit};
+ function go(){var v=parseFloat(inp.value),e=$("a_e");
+  if(isNaN(v)||v<=0){e.textContent="Please enter an amount.";return}
+  if(!add&&v>it.qty){e.textContent="You only have "+fmt(it.qty)+" "+it.unit+".";return}
+  var nq=Math.max(0,Math.round((it.qty+d*v)*1000)/1000),real=Math.round((nq-it.qty)*1000)/1000;DB.adjust(it.id,real,rr?rr.value.trim():"",it);$("dlg").close();
+  toast((add?"Added ":"Took ")+fmt(Math.abs(real))+" "+it.unit+" – now "+fmt(nq)+" "+it.unit)}
+ $("a_s").onclick=go;$("a_c").onclick=function(){$("dlg").close()};
+ inp.onkeydown=function(e){if(e.key==="Enter")go()}
+}
+
+function show(d,c,h){$(c).innerHTML=h;if(!d.open)d.showModal()}
+function confirmDel(i){
+ show($("dlg"),"dc",'<h2>Delete this chemical?</h2><p class="sub"><b>'+esc(i.name)+'</b> ('+fmt(i.qty)+' '+esc(i.unit)+', '+esc(i.loc)+') will be removed for good.</p><div class="ft"><button id="no">Keep it</button><button id="yes" style="background:var(--dg);color:#fff;border-color:var(--dg)">Delete</button></div>');
+ $("no").onclick=function(){$("dlg").close()};
+ $("yes").onclick=function(){DB.remove(i.id);$("dlg").close();toast("Deleted")}}
+$("add").onclick=$("fab").onclick=function(){form(null)};
+function form(it){
+ var n=it||{name:"",mapp:"",type:"Other",qty:"",unit:"L",loc:LOCS[4],rate:"",ecw:"",ecu:"g",notes:""},ty=n.type;
+ var o=function(l,s){return l.map(function(x){return'<option'+(x===s?" selected":"")+'>'+esc(x)+'</option>'}).join("")};
+ show($("dlg"),"dc",'<h2>'+(it?"Edit":"Add")+' chemical</h2>'
+ +'<label>Product name</label><input id="f_name" value="'+esc(n.name)+'" autocomplete="off" placeholder="e.g. Roundup ProActive">'
+ +'<label>What type is it?</label><div class="tc" id="f_t">'+Object.keys(TYPES).map(function(t){return'<button type="button" class="pill tpill'+(t===ty?" on":"")+'" data-t="'+esc(t)+'" style="--c:'+TYPES[t]+'">'+esc(t)+'</button>'}).join("")+'</div>'
+ +'<div class="r"><div><label>Quantity</label><input id="f_qty" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.qty)+'" placeholder="0"></div><div class="u"><label>Unit</label><select id="f_unit">'+o(UNITS,n.unit)+'</select></div></div>'
+ +'<label>Where is it?</label><select id="f_loc">'+o(LOCS,n.loc)+'</select>'
+ +'<div class="r"><div><label>MAPP number</label><input id="f_mapp" value="'+esc(n.mapp)+'" inputmode="numeric" placeholder="If it has one"></div><div><label>Rate</label><input id="f_rate" value="'+esc(n.rate)+'" placeholder="2 ml per L" maxlength="80"></div></div>'
+ +'<label>Weight of empty container</label><div class="r"><input id="f_ecw" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.ecw)+'" placeholder="e.g. 250"><div class="u"><select id="f_ecu">'+o(["g","kg"],n.ecu)+'</select></div></div>'
+ +'<label>Notes</label><textarea id="f_notes" rows="2">'+esc(n.notes)+'</textarea><div class="err" id="f_err"></div>'
+ +'<div class="ft"><button type="button" id="f_c">Cancel</button><button type="button" class="big" id="f_s">✔ Save</button></div>');
+ $("f_t").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;ty=b.getAttribute("data-t");[].forEach.call($("f_t").children,function(x){x.classList.toggle("on",x===b)})};
+ $("f_c").onclick=function(){$("dlg").close()};$("f_s").onclick=function(){save(it,ty)}}
+function save(it,ty){
+ var name=$("f_name").value.trim(),qty=parseFloat($("f_qty").value),mapp=$("f_mapp").value.trim(),e=$("f_err");
+ if(!name){e.textContent="Please type the product name.";return}
+ if(isNaN(qty)||qty<0){e.textContent="Please enter how much you have (decimals are fine).";return}
+ if(mapp&&!/^[0-9]{1,6}$/.test(mapp)){e.textContent="MAPP numbers are digits only.";return}
+ var rec={id:it?it.id:uid(),name:name,mapp:mapp,type:ty,qty:qty,unit:$("f_unit").value,loc:$("f_loc").value,rate:$("f_rate").value.trim(),ecw:parseFloat($("f_ecw").value)>0?parseFloat($("f_ecw").value):"",ecu:$("f_ecu").value,notes:$("f_notes").value.trim()};
+ var dup=items.filter(function(x){return x.id!==rec.id&&norm(x.name)===norm(rec.name)&&x.loc===rec.loc&&x.unit===rec.unit})[0];
+ if(dup){show($("dlg2"),"dc2",'<h2>Already on the shelf</h2><p class="sub"><b>'+esc(dup.name)+'</b> is already in '+esc(dup.loc)+' ('+fmt(dup.qty)+' '+esc(dup.unit)+').</p><div class="ft"><button class="big" id="d3">Add to it (= '+fmt(dup.qty+rec.qty)+' '+esc(dup.unit)+')</button><button id="d2">Keep both</button><button id="d1">Go back</button></div>');
+  $("d1").onclick=function(){$("dlg2").close()};
+  $("d2").onclick=function(){$("dlg2").close();commit(it,rec)};
+  $("d3").onclick=function(){dup.qty=Math.round((dup.qty+rec.qty)*1000)/1000;addLog(dup,rec.qty);DB.save(dup);if(it)DB.remove(it.id);$("dlg2").close();$("dlg").close();toast("Added to existing stock")};return}
+ commit(it,rec)}
+function commit(it,rec){rec.log=it?(it.log||[]):[];if(it)addLog(rec,Math.round((rec.qty-it.qty)*1000)/1000,"edit");else addLog(rec,rec.qty,"new");DB.save(rec);$("dlg").close();toast("Saved ✓")}
+var cfg=Store.load("csm.settings.v2",{fs:18});
+function applyFs(){document.documentElement.style.setProperty("--fs",cfg.fs)}applyFs();
+$("fs").onclick=function(){show($("dlg"),"dc",'<h2>Text size</h2><p class="sub">Buttons and boxes grow and shrink with the text.</p><div style="display:flex;align-items:center;gap:12px;margin-top:16px"><b>A</b><input type="range" id="fs_r" min="14" max="28" step="1" value="'+cfg.fs+'" style="min-height:0;padding:0;border:0;flex:1"><b style="font-size:1.6em">A</b></div><p id="fs_l" class="sub" style="text-align:center"></p><div class="ft"><button id="fs_d" type="button">Reset</button><button class="big" id="fs_o" type="button">Done</button></div>');
+ var r=$("fs_r");function lab(){$("fs_l").textContent="Size "+r.value}lab();
+ r.oninput=function(){cfg.fs=+r.value;applyFs();lab();Store.save("csm.settings.v2",cfg)};
+ $("fs_d").onclick=function(){r.value=18;r.oninput()};$("fs_o").onclick=function(){$("dlg").close()}};
+/* Backup */
+var H=["name","mapp","type","qty","unit","loc","notes"];
+function cell(v){v=String(v==null?"":v);return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function fallback(txt,ext){show($("dlg"),"dc",'<h2>Copy your backup</h2><p class="sub">Saving the file did not work here. Copy this text into a file ending in '+ext+'.</p><textarea id="cx" rows="8" readonly>'+esc(txt)+'</textarea><div class="ft"><button id="cc">Copy</button><button class="big" id="cl">Done</button></div>');
+ $("cl").onclick=function(){$("dlg").close()};$("cc").onclick=function(){var t=$("cx");t.select();try{if(navigator.clipboard)navigator.clipboard.writeText(t.value);else document.execCommand("copy");toast("Copied")}catch(x){}}}
+function doExport(){
+ var groups=Object.keys(TYPES).map(function(t){return items.filter(function(i){return i.type===t}).sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(i){return H.map(function(h){return cell(i[h])}).join(",")}).join("\n")}).filter(Boolean);
+ var csv="\ufeff"+H.join(",")+"\n"+groups.join("\n\n");
+ saveFile("chemical-stock-"+stamp()+".csv",csv,"text/csv",".csv")}
+function stamp(){return new Date().toISOString().slice(0,10)}
+function saveFile(fn,txt,mime,ext){try{var b=new Blob([txt],{type:mime}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},5000);toast("Saved "+fn)}catch(x){fallback(txt,ext)}}
+function doJson(){saveFile("chemical-stock-full-"+stamp()+".json",JSON.stringify({app:"chemical-stock-manager",version:1,exported:new Date().toISOString(),items:items},null,1),"application/json",".json")}
+$("bk").onclick=function(){show($("dlg"),"dc",'<h2>Backup</h2><p class="sub">'+(fire?"Your stock is stored online and shared with everyone who signs in. A backup file is still a good idea.":"Stock is saved on this device only. Use a backup file to keep a copy.")+'</p><div class="ft" style="flex-direction:column"><button class="big" id="bx">⬇️ Export CSV (grouped by type)</button><button id="bj">📦 Full backup (JSON – keeps records)</button><button id="bi">⬆️ Import CSV or full backup</button>'+(fire?'<button id="bo">🚪 Sign out</button>':'')+'<button id="bc">Close</button></div>');
+ $("bx").onclick=doExport;$("bj").onclick=doJson;$("bi").onclick=function(){$("file").click()};$("bc").onclick=function(){$("dlg").close()};if($("bo"))$("bo").onclick=function(){$("dlg").close();DB.logout()}};
+function parse(t){var rows=[],r=[],c="",q=false,i;t=t.replace(/^\ufeff/,"");
+ for(i=0;i<t.length;i++){var ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+  else if(ch==='"')q=true;else if(ch===","){r.push(c);c=""}
+  else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";rows.push(r);r=[]}else c+=ch}
+ if(c!==""||r.length){r.push(c);rows.push(r)}return rows}
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader(),isJ=/\.json$/i.test(f.name);
+ rd.onload=function(){var txt=String(rd.result);
+  if(isJ){var j;try{j=JSON.parse(txt)}catch(x){alert("That file could not be read.");return}
+   var list=Array.isArray(j)?j:(j&&j.items);if(!Array.isArray(list)){alert("This does not look like a full backup file.");return}
+   var n=0;list.forEach(function(r){if(!r||!r.name)return;DB.save(norm1(r,r.id||uid()));n++});$("dlg").close();toast("Restored "+n+" chemicals");return}
+  var rows=parse(txt).filter(function(r){return r.join("").trim()});
+  if(rows.length<2){alert("No data rows found in that file.");return}
+  var hd=rows[0].map(function(h){return h.trim().toLowerCase()}),add=0,skip=0,seen=items.slice();
+  if(hd.indexOf("name")<0){alert("The CSV needs a header row with at least a 'name' column.");return}
+  rows.slice(1).forEach(function(r){var o={};hd.forEach(function(h,i){o[h]=(r[i]||"").trim()});
+   var qty=parseFloat(o.qty);if(!o.name||isNaN(qty)){skip++;return}
+   var rec=norm1({name:o.name,mapp:/^\d{1,6}$/.test(o.mapp)?o.mapp:"",type:o.type,qty:qty,unit:UNITS.indexOf(o.unit)>-1?o.unit:"L",loc:LOCS.indexOf(o.loc)>-1?o.loc:LOCS[4],notes:o.notes||""},uid());
+   if(seen.some(function(x){return norm(x.name)===norm(rec.name)&&x.loc===rec.loc&&x.unit===rec.unit})){skip++;return}
+   addLog(rec,rec.qty,"import");seen.push(rec);DB.save(rec);add++});
+  $("dlg").close();toast("Imported "+add+(skip?" ("+skip+" skipped)":""))};
+ rd.readAsText(f);this.value=""};
+$("ftb").onclick=function(){var f=$("fp");f.hidden=!f.hidden;this.setAttribute("aria-expanded",String(!f.hidden))};
+document.addEventListener("contextmenu",function(e){if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
+/* ===== Data layer: local fallback or Firebase ===== */
+var DB=null,fire=false,who="";
+function onData(a){items=a.map(function(x){return norm1(x)});render()}
+function note(){var n=$("nb");n.textContent=!fire?"⚠️ Not connected to the shared database – stock is saved on this device only.":(navigator.onLine?"☁️ Shared stock · synced":"📴 Offline – changes will sync when you reconnect")+(who?" · "+who:"")}
+window.addEventListener("online",note);window.addEventListener("offline",note);
+function showLogin(on){$("lg").hidden=!on;$("l_f").hidden=!on;$("l_m").textContent="Sign in to open the shared stock list."}
+function LocalDB(){var K="csm.items.v1",arr=Store.load(K,[]).map(function(x){return norm1(x)});
+ function up(){Store.save(K,arr);onData(arr)}
+ return{start:function(){onData(arr)},
+  save:function(r){var k=-1;arr.forEach(function(x,j){if(x.id===r.id)k=j});if(k>-1)arr[k]=r;else arr.push(r);up();return Promise.resolve()},
+  remove:function(id){arr=arr.filter(function(x){return x.id!==id});up();return Promise.resolve()},
+  adjust:function(id,real,nt){var x=arr.filter(function(y){return y.id===id})[0];if(!x)return;x.qty=Math.round((x.qty+real)*1000)/1000;addLog(x,real,"",nt);up()}}}
+function FireDB(){
+ var B="https://www.gstatic.com/firebasejs/10.12.2/";
+ return Promise.all([import(B+"firebase-app.js"),import(B+"firebase-firestore.js"),import(B+"firebase-auth.js")]).then(function(m){
+  var A=m[0],S=m[1],Au=m[2],app=A.initializeApp(CONFIG),db;fire=true;
+  try{db=S.initializeFirestore(app,{localCache:S.persistentLocalCache({tabManager:S.persistentMultipleTabManager()})})}catch(e){db=S.getFirestore(app)}
+  var auth=Au.getAuth(app),col=S.collection(db,"chemicals"),unsub=null;
+  var w=function(p){return p.catch(function(e){toast("Could not save: "+(e.code||e.message))})};
+  Au.onAuthStateChanged(auth,function(u){
+   if(unsub){unsub();unsub=null}
+   if(u){who=u.email||"";showLogin(false);unsub=S.onSnapshot(col,function(sn){onData(sn.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}));note()},function(e){toast("Database error: "+(e.code||e.message))})}
+   else{who="";onData([]);showLogin(true)}
+   note()});
+  return{login:function(e,p){return Au.signInWithEmailAndPassword(auth,e,p)},logout:function(){return Au.signOut(auth)},
+   save:function(r){var c=JSON.parse(JSON.stringify(r));if(c.log&&c.log.length>300)c.log=c.log.slice(-300);return w(S.setDoc(S.doc(db,"chemicals",r.id),c))},
+   remove:function(id){return w(S.deleteDoc(S.doc(db,"chemicals",id)))},
+   adjust:function(id,real,nt,it){var e={t:Date.now(),d:real,b:Math.round((it.qty+real)*1000)/1000,u:it.unit,w:"",n:nt||""};return w(S.updateDoc(S.doc(db,"chemicals",id),{qty:S.increment(real),log:S.arrayUnion(e)}))}}})}
+$("l_b").onclick=function(){var e=$("l_e").value.trim(),p=$("l_p").value,x=$("l_x");x.textContent="";if(!e||!p){x.textContent="Enter your email and password.";return}
+ DB.login(e,p).catch(function(er){x.textContent=/invalid|wrong|not-found|credential/i.test(er.code||"")?"Email or password is not right.":"Sign-in failed: "+(er.code||er.message)})};
+$("l_p").onkeydown=function(e){if(e.key==="Enter")$("l_b").click()};
+if(!CONFIG.apiKey){DB=LocalDB();$("lg").hidden=true;DB.start();note()}
+else FireDB().then(function(d){DB=d}).catch(function(){$("l_m").textContent="Could not reach the online database. Check your internet connection, then reload this page."});
+render();
+})();
+</script>
+</body>
+</html>
