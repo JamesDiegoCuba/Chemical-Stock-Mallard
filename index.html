@@ -65,13 +65,14 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}input,
 #lg{position:fixed;inset:0;background:var(--bg);z-index:50;display:grid;place-items:center;padding:16px}#lg[hidden]{display:none}.lgc{background:var(--card);border-radius:24px;padding:24px;box-shadow:var(--sh);width:min(26rem,100%)}.lgc h2{margin:0 0 6px}.lgc input{width:100%}
 dialog{top:var(--vvt,0px);bottom:auto;margin:8px auto;max-height:calc(var(--vvh,100dvh) - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body:has(dialog[open]){overflow:hidden}
+.nb+.nb{margin-top:4px}
 @media(max-width:560px){.hero h1{font-size:1.65rem}.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header class="hero"><div class="in">
  <h1 id="hi">Hello</h1><p id="hp"></p>
- <div class="hb"><button class="big" id="add">＋ Add chemical</button><button id="bk">💾 Backup</button></div><div class="nb" id="nb"></div>
+ <div class="hb"><button class="big" id="add">＋ Add chemical</button><button id="bk">💾 Backup</button></div><div class="nb" id="nb"></div><div class="nb" id="ls"></div>
 </div></header>
 <main class="main">
  <div class="stats"><div class="st"><b id="s1">0</b>Chemicals</div><div class="st"><b id="s2">0</b>Stock entries</div></div>
@@ -96,7 +97,7 @@ var LOCS=["Mallard A","Mallard B","VP","Eley’s","Chemical Store"],UNITS=["ml",
 var Store={load:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},save:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 /* ===== SETUP: paste your Firebase web-app config here (see SETUP.md). Leave apiKey empty to run in local-only mode. ===== */
 var CONFIG=window.CSM_CONFIG||{apiKey:"",authDomain:"",projectId:"",storageBucket:"",messagingSenderId:"",appId:""};
-function norm1(i,id){return{id:id||i.id,name:i.name||"",mapp:i.mapp||"",type:TYPES[i.type]?i.type:"Other",qty:+i.qty||0,unit:i.unit||"L",loc:i.loc||LOCS[4],rate:i.rate||"",notes:i.notes||"",log:Array.isArray(i.log)?i.log:[],ecw:i.ecw||"",ecu:i.ecu||"g"}}
+function norm1(i,id){return{id:id||i.id,name:i.name||"",mapp:i.mapp||"",type:TYPES[i.type]?i.type:"Other",qty:+i.qty||0,unit:i.unit||"L",loc:i.loc||LOCS[4],rate:i.rate||"",notes:i.notes||"",log:Array.isArray(i.log)?i.log:[],ecw:i.ecw||"",fcw:i.fcw||"",ecu:i.ecu||"g"}}
 var items=[];
 var F={loc:"",type:"",q:""},$=function(i){return document.getElementById(i)},tt;
 
@@ -121,7 +122,7 @@ function render(){
  rows.sort(function(a,b){return k==="qty"?a.qty-b.qty:String(a[k]).localeCompare(String(b[k]),undefined,{numeric:true,sensitivity:"base"})||a.name.localeCompare(b.name)});
  $("gr").innerHTML=rows.map(function(i){
   return'<article class="c" style="--c:'+TYPES[i.type]+'" id="c'+i.id+'"><div class="ch"><div class="ti"><h3>'+esc(i.name)+'</h3></div><span class="tag">'+esc(i.type)+'</span></div>'
-  +((i.mapp||i.rate||i.ecw>0)?'<div class="meta">'+(i.mapp?'<span>MAPP <b>'+esc(i.mapp)+'</b></span>':'')+(i.rate?'<span>Rate <b>'+esc(i.rate)+'</b></span>':'')+(i.ecw>0?'<span>Empty container <b>'+fmt(i.ecw)+' '+esc(i.ecu||"g")+'</b></span>':'')+'</div>':'')
+  +((i.mapp||i.rate||i.ecw>0||i.fcw>0)?'<div class="meta">'+(i.mapp?'<span>MAPP <b>'+esc(i.mapp)+'</b></span>':'')+(i.rate?'<span>Rate <b>'+esc(i.rate)+'</b></span>':'')+(i.ecw>0?'<span>Empty container <b>'+fmt(i.ecw)+' '+esc(i.ecu||"g")+'</b></span>':'')+(i.fcw>0?'<span>Full container <b>'+fmt(i.fcw)+' '+esc(i.ecu||"g")+'</b></span>':'')+'</div>':'')
   +(i.notes?'<details class="nd"><summary>📝 Notes</summary><p class="nt">'+esc(i.notes)+'</p></details>':'')
   +'<div class="q"><button class="rb" data-a="m" data-id="'+i.id+'" aria-label="Use some">−</button><div class="qn"><b>'+fmt(i.qty)+'</b> '+esc(i.unit)+'</div><button class="rb" data-a="p" data-id="'+i.id+'" aria-label="Add some">+</button></div>'
   +'<div class="loc">📍 '+esc(i.loc)+'</div>'
@@ -160,7 +161,7 @@ function confirmDel(i){
  $("yes").onclick=function(){DB.remove(i.id);$("dlg").close();toast("Deleted")}}
 $("add").onclick=$("fab").onclick=function(){form(null)};
 function form(it){
- var n=it||{name:"",mapp:"",type:"Other",qty:"",unit:"L",loc:LOCS[4],rate:"",ecw:"",ecu:"g",notes:""},ty=n.type;
+ var n=it||{name:"",mapp:"",type:"Other",qty:"",unit:"L",loc:LOCS[4],rate:"",ecw:"",fcw:"",ecu:"g",notes:""},ty=n.type;
  var o=function(l,s){return l.map(function(x){return'<option'+(x===s?" selected":"")+'>'+esc(x)+'</option>'}).join("")};
  show($("dlg"),"dc",'<h2>'+(it?"Edit":"Add")+' chemical</h2>'
  +'<label>Product name</label><input id="f_name" value="'+esc(n.name)+'" autocomplete="off" placeholder="e.g. Roundup ProActive">'
@@ -168,7 +169,7 @@ function form(it){
  +'<div class="r"><div><label>Quantity</label><input id="f_qty" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.qty)+'" placeholder="0"></div><div class="u"><label>Unit</label><select id="f_unit">'+o(UNITS,n.unit)+'</select></div></div>'
  +'<label>Where is it?</label><select id="f_loc">'+o(LOCS,n.loc)+'</select>'
  +'<div class="r"><div><label>MAPP number</label><input id="f_mapp" value="'+esc(n.mapp)+'" inputmode="numeric" placeholder="If it has one"></div><div><label>Rate</label><input id="f_rate" value="'+esc(n.rate)+'" placeholder="2 ml per L" maxlength="80"></div></div>'
- +'<label>Weight of empty container</label><div class="r"><input id="f_ecw" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.ecw)+'" placeholder="e.g. 250"><div class="u"><select id="f_ecu">'+o(["g","kg"],n.ecu)+'</select></div></div>'
+ +'<div class="r"><div><label>Empty container weight</label><input id="f_ecw" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.ecw)+'" placeholder="e.g. 250"></div><div><label>Full container weight</label><input id="f_fcw" type="number" step="any" min="0" inputmode="decimal" value="'+esc(n.fcw)+'" placeholder="e.g. 5250"></div><div style="flex:0 0 26%"><label>Unit</label><select id="f_ecu">'+o(["g","kg"],n.ecu)+'</select></div></div>'
  +'<label>Notes</label><textarea id="f_notes" rows="2">'+esc(n.notes)+'</textarea><div class="err" id="f_err"></div>'
  +'<div class="ft"><button type="button" id="f_c">Cancel</button><button type="button" class="big" id="f_s">✔ Save</button></div>');
  $("f_t").onclick=function(e){var b=e.target.closest("[data-t]");if(!b)return;ty=b.getAttribute("data-t");[].forEach.call($("f_t").children,function(x){x.classList.toggle("on",x===b)})};
@@ -178,7 +179,7 @@ function save(it,ty){
  if(!name){e.textContent="Please type the product name.";return}
  if(isNaN(qty)||qty<0){e.textContent="Please enter how much you have (decimals are fine).";return}
  if(mapp&&!/^[0-9]{1,6}$/.test(mapp)){e.textContent="MAPP numbers are digits only.";return}
- var rec={id:it?it.id:uid(),name:name,mapp:mapp,type:ty,qty:qty,unit:$("f_unit").value,loc:$("f_loc").value,rate:$("f_rate").value.trim(),ecw:parseFloat($("f_ecw").value)>0?parseFloat($("f_ecw").value):"",ecu:$("f_ecu").value,notes:$("f_notes").value.trim()};
+ var rec={id:it?it.id:uid(),name:name,mapp:mapp,type:ty,qty:qty,unit:$("f_unit").value,loc:$("f_loc").value,rate:$("f_rate").value.trim(),ecw:parseFloat($("f_ecw").value)>0?parseFloat($("f_ecw").value):"",fcw:parseFloat($("f_fcw").value)>0?parseFloat($("f_fcw").value):"",ecu:$("f_ecu").value,notes:$("f_notes").value.trim()};
  var dup=items.filter(function(x){return x.id!==rec.id&&norm(x.name)===norm(rec.name)&&x.loc===rec.loc&&x.unit===rec.unit})[0];
  if(dup){show($("dlg2"),"dc2",'<h2>Already on the shelf</h2><p class="sub"><b>'+esc(dup.name)+'</b> is already in '+esc(dup.loc)+' ('+fmt(dup.qty)+' '+esc(dup.unit)+').</p><div class="ft"><button class="big" id="d3">Add to it (= '+fmt(dup.qty+rec.qty)+' '+esc(dup.unit)+')</button><button id="d2">Keep both</button><button id="d1">Go back</button></div>');
   $("d1").onclick=function(){$("dlg2").close()};
@@ -231,7 +232,12 @@ document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.closest&&
 /* ===== Data layer: local fallback or Firebase ===== */
 var DB=null,fire=false,who="";
 function onData(a){items=a.map(function(x){return norm1(x)});render()}
-function note(){var n=$("nb");n.textContent=!fire?"⚠️ Not connected to the shared database – stock is saved on this device only.":(navigator.onLine?"☁️ Shared stock · synced":"📴 Offline – changes will sync when you reconnect")+(who?" · "+who:"")}
+var lastSync=+Store.load("csm.lastsync",0)||0,pending=false;
+function when(t){var d=new Date(t),n=new Date(),hm=d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),k=Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return k===0?"today "+hm:k===1?"yesterday "+hm:d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+", "+hm}
+function note(){var n=$("nb"),l=$("ls");
+ if(!fire){n.textContent="⚠️ Not connected to the shared database – stock is saved on this device only.";l.textContent="";return}
+ n.textContent=(navigator.onLine?"☁️ Shared stock":"📴 Offline – changes will sync when you reconnect")+(who?" · "+who:"");
+ l.textContent="🔄 Last synced: "+(lastSync?when(lastSync):"waiting for first sync")+(pending?" · saving changes…":"")}
 window.addEventListener("online",note);window.addEventListener("offline",note);
 function showLogin(on){$("lg").hidden=!on;$("l_f").hidden=!on;$("l_m").textContent="Sign in to open the shared stock list."}
 function LocalDB(){var K="csm.items.v1",arr=Store.load(K,[]).map(function(x){return norm1(x)});
@@ -249,7 +255,7 @@ function FireDB(){
   var w=function(p){return p.catch(function(e){toast("Could not save: "+(e.code||e.message))})};
   Au.onAuthStateChanged(auth,function(u){
    if(unsub){unsub();unsub=null}
-   if(u){who=u.email||"";showLogin(false);unsub=S.onSnapshot(col,function(sn){onData(sn.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}));note()},function(e){toast("Database error: "+(e.code||e.message))})}
+   if(u){who=u.email||"";showLogin(false);unsub=S.onSnapshot(col,{includeMetadataChanges:true},function(sn){onData(sn.docs.map(function(d){return Object.assign({},d.data(),{id:d.id})}));pending=sn.metadata.hasPendingWrites;if(!sn.metadata.fromCache&&!pending){lastSync=Date.now();Store.save("csm.lastsync",lastSync)}note()},function(e){toast("Database error: "+(e.code||e.message))})}
    else{who="";onData([]);showLogin(true)}
    note()});
   return{login:function(e,p){return Au.signInWithEmailAndPassword(auth,e,p)},logout:function(){return Au.signOut(auth)},
