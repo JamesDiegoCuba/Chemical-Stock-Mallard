@@ -108,7 +108,7 @@ function norm(s){return String(s||"").toLowerCase().replace(/\s+/g," ").trim()}
 function fmt(n){return (Math.round(n*1000)/1000).toString()}
 function step(u){return u==="ml"||u==="g"?100:0.5}
 function find(id){return items.filter(function(i){return i.id===id})[0]}
-function addLog(it,d,w,n){if(!d)return;it.log=it.log||[];it.log.push({t:Date.now(),d:d,b:it.qty,u:it.unit,w:w||"",n:n||""});if(it.log.length>300)it.log=it.log.slice(-300)}
+function addLog(it,d,w,n,t){if(!d)return;it.log=it.log||[];it.log.push({t:t||Date.now(),d:d,b:it.qty,u:it.unit,w:w||"",n:n||""});if(it.log.length>300)it.log=it.log.slice(-300)}
 function toast(m){var t=$("toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(function(){t.className=""},2200)}
 function pills(){
  var n=function(l){return items.filter(function(i){return !l||i.loc===l}).length};
@@ -136,21 +136,49 @@ function render(){
 var OPEN={};
 $("gr").onclick=function(e){var h=e.target.closest(".ch");if(h){var c=h.parentNode,id=c.id.slice(1);OPEN[id]=!OPEN[id];c.classList.toggle("open",!!OPEN[id]);return}var a=e.target.getAttribute("data-a");if(!a)return;var it=find(e.target.getAttribute("data-id"));
  if(a==="e")form(it);else if(a==="d")confirmDel(it);else if(a==="r")history(it);else adjust(it,a==="p"?1:-1)};
+function localInput(t){var d=new Date(t);return new Date(t-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+function fixLog(it){var l=it.log.map(function(e,i){return{e:e,i:i}});l.sort(function(a,b){return a.e.t-b.e.t||a.i-b.i});it.log=l.map(function(x){return x.e});var q=it.qty;for(var j=it.log.length-1;j>=0;j--){it.log[j].b=Math.round(q*1000)/1000;q-=it.log[j].d}}
 function history(it){
- var L=(it.log||[]).slice().reverse(),dt=function(t){return new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
- var li=L.map(function(e){var u=e.u||it.unit,lab=e.w==="new"?"Added to stock":e.w==="import"?"Imported":e.w==="edit"?"Quantity edited":e.d>0?"Added":"Taken";
-  return'<li><div><b>'+lab+(e.n?' · '+esc(e.n):'')+'</b><small class="sub" style="display:block">'+dt(e.t)+'</small></div><div style="text-align:right"><b class="'+(e.d>0?"pl":"mi")+'">'+(e.d>0?"+":"−")+fmt(Math.abs(e.d))+' '+esc(u)+'</b><small class="sub" style="display:block">Total '+fmt(e.b)+' '+esc(u)+'</small></div></li>'}).join("");
- show($("dlg"),"dc",'<h2>📜 Stock record</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p>'+(li?'<ul class="hl">'+li+'</ul>':'<p class="sub">No changes recorded yet. Every + and − you make from now on will appear here.</p>')+'<div class="ft"><button class="big" id="h_c" type="button">Close</button></div>');
- $("h_c").onclick=function(){$("dlg").close()}}
+ it=find(it.id)||it;if(it.log&&it.log.length)fixLog(it);
+ var L=(it.log||[]).map(function(e,k){return{e:e,k:k}}).reverse(),dt=function(t){return new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})};
+ var li=L.map(function(x){var e=x.e,u=e.u||it.unit,lab=e.w==="new"?"Added to stock":e.w==="import"?"Imported":e.w==="edit"?"Quantity edited":e.d>0?"Added":"Taken";
+  return'<li style="align-items:center"><div style="flex:1;min-width:0"><b>'+lab+(e.n?' · '+esc(e.n):'')+'</b><small class="sub" style="display:block">'+dt(e.t)+'</small></div><div style="text-align:right"><b class="'+(e.d>0?"pl":"mi")+'">'+(e.d>0?"+":"−")+fmt(Math.abs(e.d))+' '+esc(u)+'</b><small class="sub" style="display:block">Total '+fmt(e.b)+' '+esc(u)+'</small></div><button type="button" class="s" data-k="'+x.k+'" aria-label="Edit this entry" style="min-height:0;padding:.35rem .6rem;flex:none">✏️</button></li>'}).join("");
+ show($("dlg"),"dc",'<h2>📜 Stock record</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p>'+(li?'<p class="sub" style="margin:4px 0 0">Tap ✏️ to correct an entry. The stock updates to match.</p><ul class="hl">'+li+'</ul>':'<p class="sub">No changes recorded yet. Every + and − you make from now on will appear here.</p>')+'<div class="ft"><button class="big" id="h_c" type="button">Close</button></div>');
+ $("h_c").onclick=function(){$("dlg").close()};
+ var ul=document.querySelector("#dc .hl");if(ul)ul.onclick=function(ev){var b=ev.target.closest("[data-k]");if(b)editEntry(it,+b.getAttribute("data-k"))}}
+function editEntry(it,k){
+ var e=it.log[k],u=e.u||it.unit,sg=e.d>0?1:-1;
+ show($("dlg"),"dc",'<h2>✏️ Edit record</h2><p class="sub"><b>'+esc(it.name)+'</b> – stock now '+fmt(it.qty)+' '+esc(it.unit)+'. Changing the amount changes the stock too.</p>'
+ +'<div class="tc" id="e_t" style="margin-top:10px"><button type="button" class="pill'+(sg>0?" on":"")+'" data-s="1">＋ Added</button><button type="button" class="pill'+(sg<0?" on":"")+'" data-s="-1">− Taken</button></div>'
+ +'<div class="r"><div><label>Amount</label><input id="e_a" type="number" step="any" min="0" inputmode="decimal" value="'+fmt(Math.abs(e.d))+'"></div><div class="u" style="display:flex;align-items:flex-end;padding-bottom:.8rem;font-weight:700;font-size:1.2rem">'+esc(u)+'</div></div>'
+ +'<label>When</label><input id="e_w" type="datetime-local" value="'+localInput(e.t)+'">'
+ +'<label>Note / what it was used for</label><input id="e_n" maxlength="120" value="'+esc(e.n||"")+'">'
+ +'<p class="sub" id="e_p"></p><div class="err" id="e_e"></div>'
+ +'<div class="ft"><button type="button" id="e_d" style="color:var(--dg)">🗑️ Delete</button><button type="button" id="e_b">Back</button><button type="button" class="big" id="e_s">✔ Save</button></div>');
+ function calc(){var a=parseFloat($("e_a").value);if(isNaN(a))return null;return Math.round((it.qty+Math.round(sg*a*1000)/1000-e.d)*1000)/1000}
+ function prev(){var q=calc();$("e_p").textContent=q==null?"":"Stock will become "+fmt(q)+" "+it.unit;$("e_e").textContent=""}
+ $("e_t").onclick=function(ev){var b=ev.target.closest("[data-s]");if(!b)return;sg=+b.getAttribute("data-s");[].forEach.call($("e_t").children,function(x){x.classList.toggle("on",x===b)});prev()};
+ $("e_a").oninput=prev;prev();
+ $("e_b").onclick=function(){history(it)};
+ $("e_s").onclick=function(){var a=parseFloat($("e_a").value),w=new Date($("e_w").value).getTime(),er=$("e_e");
+  if(isNaN(a)||a<=0){er.textContent="Please enter an amount above zero.";return}
+  if(isNaN(w)){er.textContent="Please choose a valid date and time.";return}
+  var nq=calc();if(nq<0){er.textContent="That would take the stock below zero.";return}
+  e.d=Math.round(sg*a*1000)/1000;e.t=w;e.n=$("e_n").value.trim();it.qty=nq;fixLog(it);DB.save(it);toast("Record updated – stock now "+fmt(it.qty)+" "+it.unit);history(it)};
+ $("e_d").onclick=function(){var nq=Math.round((it.qty-e.d)*1000)/1000;
+  if(nq<0){$("e_e").textContent="Deleting this would take the stock below zero.";return}
+  show($("dlg"),"dc",'<h2>Delete this entry?</h2><p class="sub">The stock will change from '+fmt(it.qty)+' to '+fmt(nq)+' '+esc(it.unit)+'.</p><div class="ft"><button type="button" id="x_n">Keep it</button><button type="button" id="x_y" style="background:var(--dg);color:#fff;border-color:var(--dg)">Delete</button></div>');
+  $("x_n").onclick=function(){editEntry(it,k)};
+  $("x_y").onclick=function(){it.log.splice(k,1);it.qty=nq;fixLog(it);DB.save(it);toast("Entry deleted – stock now "+fmt(it.qty)+" "+it.unit);history(it)}}}
 function adjust(it,d){
  var add=d>0;
- show($("dlg"),"dc",'<h2>'+(add?"Add stock":"Take from stock")+'</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p><label>How much to '+(add?"add":"take")+'?</label><div class="r"><input id="a_n" type="number" step="any" min="0" inputmode="decimal" placeholder="0"><div class="u" style="display:flex;align-items:center;font-weight:700;font-size:1.3rem">'+esc(it.unit)+'</div></div><p class="sub" id="a_p"></p>'+(add?'':'<label>What was it used for?</label><div class="tc" id="a_t"><button type="button" class="pill" data-r="Spraying">💦 Spraying</button><button type="button" class="pill" data-r="Taken to another place">🚚 Taken to another place</button></div><input id="a_r" maxlength="120" placeholder="Or type here, e.g. Spraying block 4" style="margin-top:10px">')+'<div class="err" id="a_e"></div><div class="ft"><button id="a_c" type="button">Cancel</button><button class="big" id="a_s" type="button">'+(add?"＋ Add":"− Take")+'</button></div>');
+ show($("dlg"),"dc",'<h2>'+(add?"Add stock":"Take from stock")+'</h2><p class="sub"><b>'+esc(it.name)+'</b> – now '+fmt(it.qty)+' '+esc(it.unit)+'</p><label>How much to '+(add?"add":"take")+'?</label><div class="r"><input id="a_n" type="number" step="any" min="0" inputmode="decimal" placeholder="0"><div class="u" style="display:flex;align-items:center;font-weight:700;font-size:1.3rem">'+esc(it.unit)+'</div></div><label>When</label><input id="a_w" type="datetime-local" value="'+localInput(Date.now())+'"><p class="sub" id="a_p"></p>'+(add?'':'<label>What was it used for?</label><div class="tc" id="a_t"><button type="button" class="pill" data-r="Spraying">💦 Spraying</button><button type="button" class="pill" data-r="Taken to another place">🚚 Taken to another place</button></div><input id="a_r" maxlength="120" placeholder="Or type here, e.g. Spraying block 4" style="margin-top:10px">')+'<div class="err" id="a_e"></div><div class="ft"><button id="a_c" type="button">Cancel</button><button class="big" id="a_s" type="button">'+(add?"＋ Add":"− Take")+'</button></div>');
  var inp=$("a_n"),rr=$("a_r");if(rr)$("a_t").onclick=function(e){var b=e.target.closest("[data-r]");if(b)rr.value=b.getAttribute("data-r")};setTimeout(function(){inp.focus()},50);
  inp.oninput=function(){var v=parseFloat(inp.value);$("a_e").textContent="";$("a_p").textContent=isNaN(v)?"":"New total: "+fmt(Math.max(0,Math.round((it.qty+d*v)*1000)/1000))+" "+it.unit};
  function go(){var v=parseFloat(inp.value),e=$("a_e");
   if(isNaN(v)||v<=0){e.textContent="Please enter an amount.";return}
   if(!add&&v>it.qty){e.textContent="You only have "+fmt(it.qty)+" "+it.unit+".";return}
-  var nq=Math.max(0,Math.round((it.qty+d*v)*1000)/1000),real=Math.round((nq-it.qty)*1000)/1000;DB.adjust(it.id,real,rr?rr.value.trim():"",it);$("dlg").close();
+  var nq=Math.max(0,Math.round((it.qty+d*v)*1000)/1000),real=Math.round((nq-it.qty)*1000)/1000;var tm=new Date($("a_w").value).getTime();if(isNaN(tm))tm=Date.now();DB.adjust(it.id,real,rr?rr.value.trim():"",it,tm);$("dlg").close();
   toast((add?"Added ":"Took ")+fmt(Math.abs(real))+" "+it.unit+" – now "+fmt(nq)+" "+it.unit)}
  $("a_s").onclick=go;$("a_c").onclick=function(){$("dlg").close()};
  inp.onkeydown=function(e){if(e.key==="Enter")go()}
@@ -247,7 +275,7 @@ function LocalDB(){var K="csm.items.v1",arr=Store.load(K,[]).map(function(x){ret
  return{start:function(){onData(arr)},
   save:function(r){var k=-1;arr.forEach(function(x,j){if(x.id===r.id)k=j});if(k>-1)arr[k]=r;else arr.push(r);up();return Promise.resolve()},
   remove:function(id){arr=arr.filter(function(x){return x.id!==id});up();return Promise.resolve()},
-  adjust:function(id,real,nt){var x=arr.filter(function(y){return y.id===id})[0];if(!x)return;x.qty=Math.round((x.qty+real)*1000)/1000;addLog(x,real,"",nt);up()}}}
+  adjust:function(id,real,nt,it0,tm){var x=arr.filter(function(y){return y.id===id})[0];if(!x)return;x.qty=Math.round((x.qty+real)*1000)/1000;addLog(x,real,"",nt,tm);up()}}}
 function FireDB(){
  var B="https://www.gstatic.com/firebasejs/10.12.2/";
  return Promise.all([import(B+"firebase-app.js"),import(B+"firebase-firestore.js"),import(B+"firebase-auth.js")]).then(function(m){
@@ -263,7 +291,7 @@ function FireDB(){
   return{login:function(e,p){return Au.signInWithEmailAndPassword(auth,e,p)},logout:function(){return Au.signOut(auth)},
    save:function(r){var c=JSON.parse(JSON.stringify(r));if(c.log&&c.log.length>300)c.log=c.log.slice(-300);return w(S.setDoc(S.doc(db,"chemicals",r.id),c))},
    remove:function(id){return w(S.deleteDoc(S.doc(db,"chemicals",id)))},
-   adjust:function(id,real,nt,it){var e={t:Date.now(),d:real,b:Math.round((it.qty+real)*1000)/1000,u:it.unit,w:"",n:nt||""};return w(S.updateDoc(S.doc(db,"chemicals",id),{qty:S.increment(real),log:S.arrayUnion(e)}))}}})}
+   adjust:function(id,real,nt,it,tm){var e={t:tm||Date.now(),d:real,b:Math.round((it.qty+real)*1000)/1000,u:it.unit,w:"",n:nt||""};return w(S.updateDoc(S.doc(db,"chemicals",id),{qty:S.increment(real),log:S.arrayUnion(e)}))}}})}
 $("l_b").onclick=function(){var e=$("l_e").value.trim(),p=$("l_p").value,x=$("l_x");x.textContent="";if(!e||!p){x.textContent="Enter your email and password.";return}
  DB.login(e,p).catch(function(er){x.textContent=/invalid|wrong|not-found|credential/i.test(er.code||"")?"Email or password is not right.":"Sign-in failed: "+(er.code||er.message)})};
 $("l_p").onkeydown=function(e){if(e.key==="Enter")$("l_b").click()};
